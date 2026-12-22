@@ -1,8 +1,14 @@
 # Environment variables
 .env
 
+# 에디터 설정
+.vscode/
+
 # Node.js
 node_modules/
+
+# TypeScript 빌드 결과물
+dist/
 
 # Python
 __pycache__/

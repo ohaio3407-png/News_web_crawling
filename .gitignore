@@ -7,3 +7,7 @@ node_modules/
 # Python
 __pycache__/
 .venv/
+
+# Crawler output (실행하면 생기는 결과 파일 — 폴더만 유지)
+crawler/output/*
+!crawler/output/.gitkeep

@@ -10,6 +10,9 @@ node_modules/
 # TypeScript 빌드 결과물
 dist/
 
+# Vite 캐시
+.vite/
+
 # Python
 __pycache__/
 .venv/

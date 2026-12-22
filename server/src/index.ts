@@ -9,11 +9,21 @@ import {
   filterByQuery,
   filterBySource,
 } from "./news";
+import { runCrawler } from "./crawl";
 
 const app = express();
 
+// 화면이 보내는 JSON 요청(검색어 등)을 읽을 수 있게 합니다.
+app.use(express.json());
+
 // .env 의 PORT 를 쓰고, 없으면 4000 을 기본값으로 사용합니다.
 const PORT = Number(process.env.PORT) || 4000;
+
+// 크롤 버튼을 너무 자주 누르지 못하게 하는 제한 설정.
+// 마지막으로 크롤을 시작한 시각을 기억해 두고, 60초가 안 지났으면 거절합니다.
+const CRAWL_COOLDOWN_MS = 60 * 1000; // 1분
+let lastCrawlAt = 0;
+let crawlInProgress = false;
 
 // GET /api/news : 뉴스 목록을 돌려줍니다.
 //   ?q=단어      제목에 그 단어가 들어간 기사만
@@ -57,6 +67,61 @@ app.get("/api/news", (req, res) => {
     count: items.length,
     items,
   });
+});
+
+// POST /api/crawl : 검색어로 구글 뉴스를 새로 모읍니다. (화면의 "가져오기" 버튼)
+// 몸체(body)에 { "keyword": "검색어" } 를 담아 보냅니다.
+app.post("/api/crawl", async (req, res) => {
+  const keyword =
+    typeof req.body?.keyword === "string" ? req.body.keyword.trim() : "";
+
+  // 검색어가 없으면 거절합니다.
+  if (!keyword) {
+    return res.status(400).json({
+      ok: false,
+      message: "검색어를 입력하세요.",
+    });
+  }
+
+  // 이미 크롤이 돌고 있으면 거절합니다. (버튼 연타 방지)
+  if (crawlInProgress) {
+    return res.status(429).json({
+      ok: false,
+      message: "이미 뉴스를 가져오는 중입니다. 잠시만 기다려 주세요.",
+    });
+  }
+
+  // 마지막 실행 이후 1분이 안 지났으면 거절하고, 남은 시간을 알려줍니다.
+  const elapsed = Date.now() - lastCrawlAt;
+  if (elapsed < CRAWL_COOLDOWN_MS) {
+    const waitSec = Math.ceil((CRAWL_COOLDOWN_MS - elapsed) / 1000);
+    return res.status(429).json({
+      ok: false,
+      message: `너무 자주 요청했습니다. ${waitSec}초 후에 다시 시도하세요.`,
+      retryAfterSec: waitSec,
+    });
+  }
+
+  crawlInProgress = true;
+  lastCrawlAt = Date.now();
+  try {
+    const result = await runCrawler(keyword);
+    if (!result.ok) {
+      return res.status(500).json({
+        ok: false,
+        message: result.error || "크롤러 실행에 실패했습니다.",
+      });
+    }
+    return res.json({
+      ok: true,
+      added: result.added,
+      fetched: result.fetched,
+      total: result.total,
+      message: `새 기사 ${result.added}개 추가 (가져온 기사 ${result.fetched}개)`,
+    });
+  } finally {
+    crawlInProgress = false;
+  }
 });
 
 app.listen(PORT, () => {

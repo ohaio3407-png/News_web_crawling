@@ -3,13 +3,17 @@
 
 사용법:
     py crawler/crawl.py "검색어"
+    py crawler/crawl.py "검색어" --json   (결과 요약을 JSON 한 줄로도 출력)
 
 실행하면 구글 뉴스 RSS에서 검색어로 뉴스를 가져와
 crawler/output/news.json 에 저장합니다.
 같은 기사(링크 기준)는 중복 저장하지 않습니다.
+
+저장 위치는 환경변수 NEWS_OUTPUT_FILE 로 바꿀 수 있습니다. (없으면 기본값 사용)
 """
 
 import json
+import os
 import sys
 import urllib.parse
 import urllib.request
@@ -17,8 +21,14 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 
-# 결과를 저장할 파일 위치 (이 스크립트 기준으로 output/news.json)
-OUTPUT_FILE = Path(__file__).parent / "output" / "news.json"
+# 결과를 저장할 파일 위치.
+# 환경변수 NEWS_OUTPUT_FILE 가 있으면 그 경로를, 없으면 이 스크립트 기준 output/news.json 을 쓴다.
+OUTPUT_FILE = Path(
+    os.environ.get(
+        "NEWS_OUTPUT_FILE",
+        str(Path(__file__).parent / "output" / "news.json"),
+    )
+)
 
 # 구글 뉴스 RSS 주소 틀 (한국어/한국 지역 기준)
 RSS_URL = (
@@ -85,13 +95,19 @@ def save(articles):
 
 
 def main():
+    # "--json" 옵션이 있으면 맨 끝에 결과 요약을 JSON 한 줄로도 출력한다. (서버가 읽기 쉽게)
+    args = [a for a in sys.argv[1:] if a != "--json"]
+    want_json = "--json" in sys.argv
+
     # 실행할 때 검색어를 안 넣으면 사용법을 알려주고 종료한다.
-    if len(sys.argv) < 2 or not sys.argv[1].strip():
+    if not args or not args[0].strip():
         print('사용법: py crawler/crawl.py "검색어"')
         print('예시:   py crawler/crawl.py "반도체"')
+        if want_json:
+            print(json.dumps({"ok": False, "error": "no_keyword"}, ensure_ascii=False))
         sys.exit(1)
 
-    keyword = sys.argv[1].strip()
+    keyword = args[0].strip()
     print(f'"{keyword}" 뉴스를 가져오는 중...')
 
     xml_bytes = fetch_rss(keyword)
@@ -116,6 +132,16 @@ def main():
     print(f"전체 저장된 기사: {len(existing)}개")
     print(f"저장 위치: {OUTPUT_FILE}")
     print(f"실행 시각: {now}")
+
+    if want_json:
+        # 서버가 파싱할 수 있도록 마지막 줄에 JSON 요약을 출력한다.
+        print(json.dumps({
+            "ok": True,
+            "keyword": keyword,
+            "fetched": len(new_articles),
+            "added": added,
+            "total": len(existing),
+        }, ensure_ascii=False))
 
 
 if __name__ == "__main__":

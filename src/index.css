@@ -69,6 +69,44 @@ body {
   border-color: #2563eb;
 }
 
+/* 새 뉴스 가져오기 버튼 줄 */
+.update-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+}
+
+.update-btn {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.update-btn:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.update-btn:disabled {
+  background: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.update-msg {
+  font-size: 13px;
+  color: #047857;
+}
+
+.update-msg.error {
+  color: #b91c1c;
+}
+
 .count {
   color: #6b7280;
   font-size: 13px;

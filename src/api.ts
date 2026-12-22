@@ -36,3 +36,26 @@ export async function fetchNews(params: {
   }
   return (await res.json()) as NewsResponse;
 }
+
+// 크롤 실행 결과의 생김새.
+export interface CrawlResponse {
+  ok: boolean;
+  message: string;
+  added?: number;
+  fetched?: number;
+  total?: number;
+  retryAfterSec?: number;
+}
+
+// 서버에 "이 검색어로 뉴스를 새로 모아줘" 라고 요청합니다. (화면의 가져오기 버튼)
+export async function requestCrawl(keyword: string): Promise<CrawlResponse> {
+  const res = await fetch("/api/crawl", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ keyword }),
+  });
+
+  // 서버는 성공/실패 모두 JSON으로 message 를 돌려줍니다.
+  const data = (await res.json()) as CrawlResponse;
+  return data;
+}

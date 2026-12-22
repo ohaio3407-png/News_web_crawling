@@ -18,5 +18,8 @@ __pycache__/
 .venv/
 
 # Crawler output (실행하면 생기는 결과 파일 — 폴더만 유지)
+# 단, news.json 은 배포 직후 바로 뉴스가 보이도록 저장소에 올립니다.
+# (개발 중 갱신분은 되도록 커밋하지 마세요. 배포용 스냅샷 한 번만 올리는 것이 목적입니다.)
 crawler/output/*
 !crawler/output/.gitkeep
+!crawler/output/news.json

@@ -1,0 +1,17 @@
+# Render 배포 설정 파일입니다.
+# Render에서 "Blueprint"로 이 저장소를 연결하면 이 파일을 읽어 서비스를 자동으로 만들어 줍니다.
+# (수동으로 만들 때는 아래 값들을 Render 화면의 각 칸에 그대로 넣으면 됩니다. DEPLOY.md 참고)
+
+services:
+  - type: web # 웹 서비스 (화면 + API 를 한 주소로)
+    name: news-web-app
+    runtime: node # 기본은 Node 환경. (Python 은 빌드 때 함께 설치됨)
+    plan: free # 무료 요금제
+    # 빌드: 화면 빌드 + 서버 빌드. (Render의 Node 환경에는 python3 가 기본 포함되어 크롤러가 동작합니다.)
+    buildCommand: npm run render-build
+    # 실행: 서버 시작 (서버가 화면도 함께 내보냅니다)
+    startCommand: npm start
+    envVars:
+      # 크롤러를 부를 때 쓸 Python 명령. 리눅스(Render)에서는 python3 입니다.
+      - key: PYTHON_BIN
+        value: python3

@@ -2,6 +2,8 @@
 
 import "dotenv/config";
 import express from "express";
+import fs from "fs";
+import path from "path";
 import {
   newsFileExists,
   readNews,
@@ -123,6 +125,21 @@ app.post("/api/crawl", async (req, res) => {
     crawlInProgress = false;
   }
 });
+
+// --- 배포용: 화면(React 빌드 결과)도 이 서버가 함께 내보냅니다. ---
+// 프로젝트 맨 위 폴더의 dist/ 가 화면 빌드 결과입니다. (server 기준 위로 두 단계)
+// 이게 있으면(=배포 환경) 서버가 화면도 보여주어, 주소 하나로 전부 동작합니다.
+// 로컬 개발에서는 보통 dist/ 를 안 쓰고 Vite(5173)로 화면을 띄우므로, 없으면 그냥 건너뜁니다.
+const WEB_DIST = path.join(__dirname, "..", "..", "dist");
+if (fs.existsSync(WEB_DIST)) {
+  // 1) 정적 파일(css, js 등) 제공
+  app.use(express.static(WEB_DIST));
+  // 2) /api 가 아닌 나머지 주소는 모두 화면(index.html)으로 보냅니다. (새로고침 대비)
+  app.get(/^\/(?!api\/).*/, (_req, res) => {
+    res.sendFile(path.join(WEB_DIST, "index.html"));
+  });
+  console.log("화면(dist)도 함께 제공합니다.");
+}
 
 app.listen(PORT, () => {
   console.log(`뉴스 서버가 켜졌습니다: http://localhost:${PORT}`);
